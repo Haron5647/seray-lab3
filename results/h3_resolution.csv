@@ -1,0 +1,4 @@
+res,avg_cell_area_km2,avg_edge_km,cells_with_events,cells_ge_20,share_events_kept,mean_per_cell_slot,zero_share,rows_in_grid
+6,36.13,3.72,31,29,0.9999,3.033,0.327,84912
+7,5.16,1.41,153,142,0.9997,0.619,0.633,415776
+8,0.74,0.53,862,753,0.9972,0.116,0.899,2204784

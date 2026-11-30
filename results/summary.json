@@ -1,0 +1,55 @@
+{
+  "clean_stats": {
+    "raw_rows": 257522,
+    "duplicates_removed": 0,
+    "outside_bbox_removed": 0,
+    "clean_rows": 257522,
+    "n_police_stations": 22,
+    "n_l_stations": 144
+  },
+  "grid_stats": {
+    "res": 7,
+    "min_events": 20,
+    "cells_total": 153,
+    "cells_kept": 142,
+    "cells_dropped": 11,
+    "events_dropped": 85,
+    "events_kept": 257437
+  },
+  "h3_res": 7,
+  "district": 9,
+  "spatial_test_cells": 6,
+  "spatial_buffer_cells": 13,
+  "n_rows_features": 407824,
+  "n_features": 26,
+  "moran_target": {
+    "I": 0.4650218763817842,
+    "E[I]": -0.0070921985815602835,
+    "perm_mean": -0.007667747500686652,
+    "perm_std": 0.05046812797094876,
+    "z_score": 9.366101793087466,
+    "p_value": 0.001,
+    "n": 142,
+    "n_perm": 999
+  },
+  "moran_mae": {
+    "I": 0.5176923373751297,
+    "E[I]": -0.0070921985815602835,
+    "perm_mean": -0.007963846793137004,
+    "perm_std": 0.05283112111450485,
+    "z_score": 9.949745019208898,
+    "p_value": 0.001,
+    "n": 142,
+    "n_perm": 999
+  },
+  "moran_bias": {
+    "I": -0.12270613772197865,
+    "E[I]": -0.0070921985815602835,
+    "perm_mean": -0.007850788241943988,
+    "perm_std": 0.049997630248493186,
+    "z_score": -2.297215866215902,
+    "p_value": 0.992,
+    "n": 142,
+    "n_perm": 999
+  }
+}
