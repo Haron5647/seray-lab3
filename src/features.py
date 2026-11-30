@@ -61,7 +61,7 @@ def static_features(cells: pd.DataFrame, pois: dict) -> pd.DataFrame:
 def calendar_features(df: pd.DataFrame) -> pd.DataFrame:
     t = df["time"]
     hour = t.dt.hour            # час начала слота: 0, 3, ..., 21
-    dow = t.dt.dayofweek        # 0 = понедельник
+    dow = t.dt.day_of_week        # 0 = понедельник
     month = t.dt.month
     df["hour"], df["dow"], df["month"] = hour, dow, month
     df["hour_sin"], df["hour_cos"] = np.sin(2 * np.pi * hour / 24), np.cos(2 * np.pi * hour / 24)

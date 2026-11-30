@@ -126,7 +126,7 @@ def plot_eda(crimes: pd.DataFrame, path: Path):
     crimes["date"].dt.hour.value_counts().sort_index().plot.bar(ax=axes[0, 0], color="#3182bd")
     axes[0, 0].set(title="По часам суток", xlabel="час", ylabel="число преступлений")
     dows = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
-    s = crimes["date"].dt.dayofweek.value_counts().sort_index()
+    s = crimes["date"].dt.day_of_week.value_counts().sort_index()
     axes[0, 1].bar(dows, s.values, color="#3182bd")
     axes[0, 1].set(title="По дням недели", ylabel="число преступлений")
     crimes["date"].dt.month.value_counts().sort_index().plot.bar(ax=axes[1, 0], color="#3182bd")
