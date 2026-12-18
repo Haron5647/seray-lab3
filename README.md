@@ -6,7 +6,7 @@
 * Отчёт для защиты: [`report/REPORT.md`](report/REPORT.md)
 * Выполненный ноутбук: [`notebooks/lab3_chicago_crime.ipynb`](notebooks/lab3_chicago_crime.ipynb)
 * Сводная таблица метрик: [`results/metrics.md`](results/metrics.md)
-* Инструкция к защите (план выступления, цифры, вопросы и ответы): [`report/DEFENSE.md`](report/DEFENSE.md)
+* Инструкция к защите (план выступления, цифры, теория и глоссарий, вопросы и ответы): [`report/DEFENSE.md`](report/DEFENSE.md)
 
 ## Как воспроизвести
 
