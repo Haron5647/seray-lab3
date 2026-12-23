@@ -31,8 +31,6 @@ def _dirs():
         d.mkdir(parents=True, exist_ok=True)
 
 
-# ---------- Шаг 0: данные ----------
-
 def stage_data() -> dict:
     _dirs()
     download.download_all(RAW)
@@ -45,8 +43,6 @@ def stage_data() -> dict:
                         "n_l_stations": len(pois["l_stations"])})
     return {"crimes": crimes, "pois": pois, "clean_stats": clean_stats}
 
-
-# ---------- Шаги 1–2: EDA, выбор разрешения, сетка ----------
 
 def stage_resolution(ctx: dict) -> pd.DataFrame:
     tab = grid.resolution_table(ctx["crimes"])
@@ -64,11 +60,9 @@ def stage_grid(ctx: dict, res: int = H3_RES) -> dict:
 def stage_eda(ctx: dict) -> dict:
     crimes, panel, cells = ctx["crimes"], ctx["panel"], ctx["cells"]
     viz.plot_eda(crimes, RESULTS / "eda_distributions.png")
-    # пространственная автокорреляция: Moran's I по суммарному числу преступлений в ячейке
     cell_order = cells["cell"].tolist()
     W = grid.adjacency_matrix(cell_order, 1)
     moran = eda.morans_i(cells["n_events"].to_numpy(), W, n_perm=999, random_state=42)
-    # временная автокорреляция
     city = panel.groupby("slot")["target"].sum().to_numpy()
     lags = [1, 2, 8, 56]
     acf_city = eda.acf(city, lags)
@@ -81,8 +75,6 @@ def stage_eda(ctx: dict) -> dict:
     return autocorr
 
 
-# ---------- Шаг 3: признаки ----------
-
 def stage_features(ctx: dict) -> pd.DataFrame:
     df, cells_st = F.build_features(ctx["panel"], ctx["cells"], ctx["pois"])
     nan_counts = df[F.ALL_FEATURES].isna().sum()
@@ -94,8 +86,6 @@ def stage_features(ctx: dict) -> pd.DataFrame:
     ctx.update(df=df, cells_st=cells_st)
     return df
 
-
-# ---------- Шаги 4–5: валидация и модели ----------
 
 def stage_splits(ctx: dict) -> dict:
     df, cells, crimes = ctx["df"], ctx["cells_st"], ctx["crimes"]
@@ -175,8 +165,6 @@ def stage_groupkfold(ctx: dict, n_splits: int = 5) -> pd.DataFrame:
     return summ
 
 
-# ---------- Шаг 6: важность и абляция ----------
-
 def stage_importance(ctx: dict) -> dict:
     res = ctx["model_results"]["chrono"]
     imp = M.lgbm_importance(res["models"]["lgbm"], F.ALL_FEATURES)
@@ -219,8 +207,6 @@ def stage_ablation(ctx: dict, with_groupkfold: bool = True) -> pd.DataFrame:
     return abl
 
 
-# ---------- Шаг 7: карты и разбор ошибок ----------
-
 def _top_values(s: pd.Series, k: int = 3) -> str:
     vc = s.value_counts(normalize=True).head(k)
     return "; ".join(f"{idx} ({v:.0%})" for idx, v in vc.items())
@@ -229,7 +215,6 @@ def _top_values(s: pd.Series, k: int = 3) -> str:
 def stage_maps(ctx: dict) -> pd.DataFrame:
     panel, cells, crimes, pois = ctx["panel"], ctx["cells_st"], ctx["crimes"], ctx["pois"]
 
-    # 1. тепловая картограмма целевой переменной: среднее число преступлений за 3-часовой слот
     mean_t = panel.groupby("cell")["target"].mean().rename("mean_per_slot")
     heat = cells.merge(mean_t, on="cell")
     g = viz.hex_gdf(heat)
@@ -241,7 +226,6 @@ def stage_maps(ctx: dict) -> pd.DataFrame:
                        "Чикаго, 2024: среднее число преступлений за 3-часовой слот\n(H3 res 7)",
                        "преступлений за 3 ч", pois=pois)
 
-    # 2. карта ошибок LightGBM на хронологическом тесте
     cp = ctx["model_results"]["chrono"]["pred"].copy()
     cp["abs_err"] = (cp["pred_lgbm"] - cp["target"]).abs()
     cp["err"] = cp["pred_lgbm"] - cp["target"]
@@ -270,7 +254,6 @@ def stage_maps(ctx: dict) -> pd.DataFrame:
                        "красный — переоценка, синий — недооценка", "смещение, преступлений за 3 ч",
                        diverging=True)
 
-    # 3. карта ошибок на пространственном тесте (исключённый округ, остальное серым)
     sp = ctx["model_results"]["spatial"]["pred"].copy()
     sp["abs_err"] = (sp["pred_lgbm"] - sp["target"]).abs()
     sp["err"] = sp["pred_lgbm"] - sp["target"]
@@ -288,7 +271,6 @@ def stage_maps(ctx: dict) -> pd.DataFrame:
                           ["Ячейка H3", "Округ", "MAE", "Смещение", "Среднее факт."], background=bg)
     _hatch_buffer(MAPS / "error_map_spatial.png", gs, bg, buf, d)
 
-    # 4. топ-10 гексагонов по MAE: описание по данным
     ev = crimes[crimes["h3_r7"].isin(set(top["cell"]))]
     desc = ev.groupby("h3_r7").agg(
         top_primary_type=("primary_type", _top_values),
@@ -308,7 +290,6 @@ def stage_maps(ctx: dict) -> pd.DataFrame:
 
 
 def _hatch_buffer(path, gs, bg, buf, d):
-    """Перерисовка png пространственной карты с буфером (штриховка)."""
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(7.5, 9))
     bg.plot(ax=ax, color="#d9d9d9", edgecolor="#a0a0a0", linewidth=0.4)

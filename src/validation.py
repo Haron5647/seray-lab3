@@ -7,7 +7,7 @@ import pandas as pd
 from sklearn.model_selection import GroupKFold, train_test_split
 
 RANDOM_STATE = 42
-CHRONO_CUTOFF = pd.Timestamp("2024-10-01")  # train: до 30.09 включительно, test: с 01.10
+CHRONO_CUTOFF = pd.Timestamp("2024-10-01")
 
 
 def random_split(df: pd.DataFrame) -> dict:

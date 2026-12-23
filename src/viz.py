@@ -9,14 +9,14 @@ import geopandas as gpd
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from matplotlib.colors import TwoSlopeNorm  # noqa: E402
-from shapely.geometry import Polygon  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.colors import TwoSlopeNorm
+from shapely.geometry import Polygon
 
-from .download import LOOP_LAT, LOOP_LNG  # noqa: E402
-from .grid import cell_polygon_lnglat  # noqa: E402
+from .download import LOOP_LAT, LOOP_LNG
+from .grid import cell_polygon_lnglat
 
 plt.rcParams.update({"figure.dpi": 110, "savefig.dpi": 150, "axes.grid": True,
                      "grid.alpha": 0.3, "axes.spines.top": False, "axes.spines.right": False})
@@ -28,8 +28,6 @@ def hex_gdf(df: pd.DataFrame, cell_col: str = "cell") -> gpd.GeoDataFrame:
     geoms = [Polygon(cell_polygon_lnglat(c)) for c in df[cell_col]]
     return gpd.GeoDataFrame(df.copy(), geometry=geoms, crs="EPSG:4326")
 
-
-# ---------------- folium ----------------
 
 def folium_choropleth(gdf: gpd.GeoDataFrame, value_col: str, path: Path, caption: str,
                       tooltip_fields: list[str], tooltip_aliases: list[str],
@@ -75,8 +73,6 @@ def folium_choropleth(gdf: gpd.GeoDataFrame, value_col: str, path: Path, caption
     return m
 
 
-# ---------------- png (geopandas + matplotlib) ----------------
-
 def png_choropleth(gdf: gpd.GeoDataFrame, value_col: str, path: Path, title: str, label: str,
                    diverging: bool = False,
                    annotate: gpd.GeoDataFrame | None = None, pois: dict | None = None):
@@ -109,8 +105,6 @@ def png_choropleth(gdf: gpd.GeoDataFrame, value_col: str, path: Path, title: str
     plt.close(fig)
 
 
-# ---------------- графики ----------------
-
 def save(fig, path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
@@ -119,7 +113,6 @@ def save(fig, path: Path):
 
 
 def plot_eda(crimes: pd.DataFrame, path: Path):
-    """Распределение событий по часам, дням недели, месяцам и топ-типов преступлений."""
     fig, axes = plt.subplots(2, 2, figsize=(13, 8))
     crimes["date"].dt.hour.value_counts().sort_index().plot.bar(ax=axes[0, 0], color="#3182bd")
     axes[0, 0].set(title="По часам суток", xlabel="час", ylabel="число преступлений")

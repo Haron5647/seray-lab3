@@ -19,7 +19,6 @@ def add_h3(df: pd.DataFrame, res: int, col: str | None = None) -> pd.DataFrame:
 
 
 def add_slot(df: pd.DataFrame) -> pd.DataFrame:
-    """Номер 3-часового слота от начала года (0..2927)."""
     delta_h = (df["date"] - YEAR_START) / pd.Timedelta(hours=1)
     df["slot"] = (delta_h // SLOT_HOURS).astype(int)
     return df
@@ -38,7 +37,6 @@ def resolution_table(crimes: pd.DataFrame, resolutions=(6, 7, 8),
         counts = cells.value_counts()
         kept = counts[counts >= min_events]
         n_events_kept = int(kept.sum())
-        # число непустых пар «ячейка-слот» среди отобранных ячеек
         mask = cells.isin(kept.index)
         nonzero_pairs = crimes.loc[mask].groupby([cells[mask], crimes.loc[mask, "slot"]]).size().shape[0]
         total_pairs = len(kept) * N_SLOTS
@@ -89,7 +87,6 @@ def build_grid(crimes: pd.DataFrame, res: int = 7,
     panel["target"] = panel["target"].astype(np.int32)
     panel["time"] = slot_to_time(panel["slot"])
 
-    # Метаданные ячеек: центроид и полицейский округ (мода)
     district_mode = (ev.dropna(subset=["district"])
                      .groupby(col)["district"]
                      .agg(lambda s: int(s.value_counts().idxmax())))
@@ -99,7 +96,6 @@ def build_grid(crimes: pd.DataFrame, res: int = 7,
     cells["district"] = cells["cell"].map(district_mode).astype(int)
     cells["n_events"] = cells["cell"].map(counts).astype(int)
 
-    # Проверки целостности сетки
     assert len(panel) == len(cell_list) * N_SLOTS, "число строк != n_cells * 2928"
     assert int(panel["target"].sum()) == len(ev), "сумма target != числу событий"
     assert panel["slot"].min() == 0 and panel["slot"].max() == N_SLOTS - 1

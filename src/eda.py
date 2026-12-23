@@ -16,7 +16,7 @@ def morans_i(x: np.ndarray, W: np.ndarray, n_perm: int = 999,
     n = len(x)
     s0 = W.sum()
 
-    def _i(zz):  # zz: (..., n)
+    def _i(zz):
         num = np.einsum("...i,ij,...j->...", zz, W, zz)
         den = np.einsum("...i,...i->...", zz, zz)
         return n / s0 * num / den
@@ -33,7 +33,6 @@ def morans_i(x: np.ndarray, W: np.ndarray, n_perm: int = 999,
 
 
 def acf(series: np.ndarray, lags) -> pd.Series:
-    """Выборочная автокорреляционная функция на заданных лагах."""
     x = np.asarray(series, dtype=float)
     x = x - x.mean()
     den = np.dot(x, x)

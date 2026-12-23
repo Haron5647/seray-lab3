@@ -21,7 +21,6 @@ CRIME_COLUMNS = ("id,date,primary_type,location_description,arrest,domestic,"
                  "district,community_area,latitude,longitude")
 PAGE_SIZE = 50_000
 
-# Примерная рамка Чикаго для отсева ошибочных координат
 LAT_MIN, LAT_MAX = 41.6, 42.1
 LNG_MIN, LNG_MAX = -87.95, -87.5
 
@@ -39,7 +38,6 @@ def _get(url: str, params: dict) -> requests.Response:
 
 
 def download_crimes(raw_dir: Path, year: int = 2024) -> Path:
-    """Скачивает преступления за год постранично и сохраняет в parquet."""
     raw_dir = Path(raw_dir)
     raw_dir.mkdir(parents=True, exist_ok=True)
     out = raw_dir / f"crimes_{year}.parquet"
@@ -67,7 +65,6 @@ def download_crimes(raw_dir: Path, year: int = 2024) -> Path:
         offset += PAGE_SIZE
 
     df = pd.concat(pages, ignore_index=True)
-    # Дата приходит как локальное время Чикаго без часового пояса — так и оставляем
     df["date"] = pd.to_datetime(df["date"])
     df.to_parquet(out, index=False)
     print(f"[download] сохранено {len(df)} строк в {out}")
@@ -141,8 +138,6 @@ def load_crimes(raw_dir: Path, year: int = 2024) -> tuple[pd.DataFrame, dict]:
     df = df[in_box].copy()
 
     df["date"] = pd.to_datetime(df["date"])
-    if df["date"].dt.tz is not None:  # на всякий случай: держим локальное время без пояса
-        df["date"] = df["date"].dt.tz_localize(None)
     df = df[df["date"].dt.year == year]
     df["district"] = pd.to_numeric(df["district"], errors="coerce").astype("Int64")
     stats["clean_rows"] = len(df)

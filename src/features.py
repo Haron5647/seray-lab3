@@ -13,9 +13,8 @@ from sklearn.neighbors import BallTree
 from .grid import N_SLOTS, adjacency_matrix
 
 EARTH_RADIUS_KM = 6371.0088
-WARMUP_SLOTS = 56  # неделя: прогрев самого длинного лага/окна
+WARMUP_SLOTS = 56
 
-# Группы признаков (используются в моделях и в абляции)
 STATIC_FEATURES = ["lat", "lng", "dist_loop_km", "dist_police_km", "dist_l_station_km"]
 CALENDAR_FEATURES = ["hour_sin", "hour_cos", "dow_sin", "dow_cos", "month_sin", "month_cos",
                      "is_weekend", "is_holiday"]
@@ -25,8 +24,6 @@ NEIGHBOR_FEATURES = ["nb1_mean_lag1", "nb1_sum_lag1", "nb2_mean_lag1", "nb2_sum_
                      "nb1_roll_mean_8"]
 ALL_FEATURES = STATIC_FEATURES + CALENDAR_FEATURES + CELL_LAG_FEATURES + NEIGHBOR_FEATURES
 
-
-# ---------- дистанционные признаки ----------
 
 def haversine_km(lat1, lon1, lat2, lon2):
     """Расстояние по большой окружности (формула Хаверсина), км. Аргументы в градусах."""
@@ -42,7 +39,6 @@ def nearest_poi_km(lat, lng, poi: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]
     dist_rad, ind = tree.query(np.radians(np.column_stack([lat, lng])), k=1)
     ind = ind[:, 0]
     d_own = haversine_km(lat, lng, poi["latitude"].to_numpy()[ind], poi["longitude"].to_numpy()[ind])
-    # Контроль: BallTree и собственная формула должны совпадать
     assert np.allclose(d_own, dist_rad[:, 0] * EARTH_RADIUS_KM, atol=1e-6)
     return d_own, ind
 
@@ -56,14 +52,11 @@ def static_features(cells: pd.DataFrame, pois: dict) -> pd.DataFrame:
     return out
 
 
-# ---------- календарные признаки ----------
-
 def calendar_features(df: pd.DataFrame) -> pd.DataFrame:
     t = df["time"]
-    hour = t.dt.hour            # час начала слота: 0, 3, ..., 21
-    dow = t.dt.day_of_week        # 0 = понедельник
+    hour = t.dt.hour
+    dow = t.dt.day_of_week  # 0 = понедельник
     month = t.dt.month
-    df["hour"], df["dow"], df["month"] = hour, dow, month
     df["hour_sin"], df["hour_cos"] = np.sin(2 * np.pi * hour / 24), np.cos(2 * np.pi * hour / 24)
     df["dow_sin"], df["dow_cos"] = np.sin(2 * np.pi * dow / 7), np.cos(2 * np.pi * dow / 7)
     df["month_sin"], df["month_cos"] = (np.sin(2 * np.pi * (month - 1) / 12),
@@ -73,8 +66,6 @@ def calendar_features(df: pd.DataFrame) -> pd.DataFrame:
     df["is_holiday"] = t.dt.date.map(lambda d: d in us_hol).astype(np.int8)
     return df
 
-
-# ---------- лаги (матричная форма: строки = слоты, столбцы = ячейки) ----------
 
 def _shift(mat: np.ndarray, k: int) -> np.ndarray:
     """Сдвиг вниз на k слотов: значение в строке t = mat[t-k]; первые k строк — NaN."""
@@ -100,7 +91,6 @@ def lag_features(panel: pd.DataFrame, cell_order: list[str]) -> pd.DataFrame:
          .reindex(columns=cell_order).to_numpy(dtype=float))
     assert T.shape == (N_SLOTS, len(cell_order))
 
-    # временные лаги ячейки
     for k in (1, 2, 8, 56):
         panel[f"lag_{k}"] = _to_long(_shift(T, k))
     # скользящие статистики по ряду, УЖЕ сдвинутому на 1 (окно заканчивается в t-1)
@@ -109,11 +99,10 @@ def lag_features(panel: pd.DataFrame, cell_order: list[str]) -> pd.DataFrame:
         panel[f"roll_mean_{w}"] = _to_long(_rolling(T1, w, "mean"))
         panel[f"roll_std_{w}"] = _to_long(_rolling(T1, w, "std"))
 
-    # соседи по топологии H3: кольца k=1 и k=2, только ячейки из набора
     for k in (1, 2):
         A = adjacency_matrix(cell_order, k)
         n_nb = A.sum(axis=1)
-        nb_sum = T @ A.T                       # (слоты × ячейки): сумма по соседям в момент t
+        nb_sum = T @ A.T
         with np.errstate(invalid="ignore", divide="ignore"):
             nb_mean = np.where(n_nb > 0, nb_sum / n_nb, 0.0)
         panel[f"nb{k}_sum_lag1"] = _to_long(_shift(nb_sum, 1))
@@ -124,7 +113,6 @@ def lag_features(panel: pd.DataFrame, cell_order: list[str]) -> pd.DataFrame:
 
 
 def build_features(panel: pd.DataFrame, cells: pd.DataFrame, pois: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Полная матрица признаков. Возвращает (features_df, cells_with_static)."""
     cells_st = static_features(cells, pois)
     cell_order = cells_st["cell"].tolist()
     df = lag_features(panel, cell_order)

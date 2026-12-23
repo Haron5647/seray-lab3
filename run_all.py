@@ -9,7 +9,7 @@ from src import pipeline
 
 if __name__ == "__main__":
     try:
-        sys.stdout.reconfigure(encoding="utf-8")  # русский вывод в консоли Windows
+        sys.stdout.reconfigure(encoding="utf-8")
     except AttributeError:
         pass
     pipeline.main(with_groupkfold="--fast" not in sys.argv)

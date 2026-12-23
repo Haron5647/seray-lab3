@@ -82,7 +82,7 @@ def run_split(df: pd.DataFrame, split: dict, features: list[str],
             raise ValueError(m)
         pred[f"pred_{m}"] = p
         row = {"strategy": split["name"], "model": m, **metrics(y_te, p),
-               "MAE_rel": float(np.mean(np.abs(y_te - p)) / np.mean(y_te)),  # MAE / среднее факта
+               "MAE_rel": float(np.mean(np.abs(y_te - p)) / np.mean(y_te)),
                "n_train": len(tr), "n_test": len(te), "fit_sec": round(time.time() - t0, 1), **extra}
         rows.append(row)
         if verbose:
@@ -92,7 +92,6 @@ def run_split(df: pd.DataFrame, split: dict, features: list[str],
 
 
 def metrics_wide(metrics_long: pd.DataFrame, strategies=("random", "chrono", "spatial")) -> pd.DataFrame:
-    """Строки = модели, колонки = (стратегия, метрика)."""
     m = metrics_long[metrics_long["strategy"].isin(strategies)]
     wide = m.pivot(index="model", columns="strategy", values=["RMSE", "MAE", "R2"])
     wide = wide.swaplevel(0, 1, axis=1)
@@ -122,8 +121,7 @@ def metrics_markdown(wide: pd.DataFrame) -> str:
 
 def lgbm_importance(model: lgb.LGBMRegressor, features: list[str]) -> pd.DataFrame:
     gain = model.booster_.feature_importance(importance_type="gain")
-    split = model.booster_.feature_importance(importance_type="split")
-    imp = pd.DataFrame({"feature": features, "gain": gain, "split": split})
+    imp = pd.DataFrame({"feature": features, "gain": gain})
     imp["gain_share"] = imp["gain"] / imp["gain"].sum()
     return imp.sort_values("gain", ascending=False).reset_index(drop=True)
 
