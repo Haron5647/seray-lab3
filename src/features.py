@@ -120,7 +120,6 @@ def lag_features(panel: pd.DataFrame, cell_order: list[str]) -> pd.DataFrame:
         panel[f"nb{k}_mean_lag1"] = _to_long(_shift(nb_mean, 1))
         if k == 1:
             panel["nb1_roll_mean_8"] = _to_long(_rolling(_shift(nb_mean, 1), 8, "mean"))
-            panel["n_nb1"] = np.repeat(n_nb, N_SLOTS).astype(np.int8)
     return panel
 
 

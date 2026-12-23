@@ -106,12 +106,12 @@ def build_grid(crimes: pd.DataFrame, res: int = 7,
     return panel, cells, stats
 
 
-def neighbor_map(cells: list[str], k: int, ring: bool = True) -> dict[str, list[str]]:
+def neighbor_map(cells: list[str], k: int) -> dict[str, list[str]]:
     """Соседи каждой ячейки на расстоянии k (кольцо grid_ring), только из набора ячеек."""
     cell_set = set(cells)
     out = {}
     for c in cells:
-        nb = h3.grid_ring(c, k) if ring else [x for x in h3.grid_disk(c, k) if x != c]
+        nb = h3.grid_ring(c, k)
         out[c] = [x for x in nb if x in cell_set]
     return out
 

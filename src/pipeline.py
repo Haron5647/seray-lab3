@@ -219,34 +219,6 @@ def stage_ablation(ctx: dict, with_groupkfold: bool = True) -> pd.DataFrame:
     return abl
 
 
-def stage_leakage_demo(ctx: dict) -> pd.DataFrame:
-    """Эксперимент с утечкой через случайное разбиение.
-
-    Добавляем признак `slot` — порядковый номер 3-часового интервала. Сам по себе он из прошлого
-    не «подглядывает», но при random-разбиении в train попадают ДРУГИЕ ячейки в ТОТ ЖЕ слот,
-    и дерево запоминает общегородской всплеск именно этого интервала (праздник, погода, событие),
-    а затем применяет его к тестовым строкам того же слота. При хронологическом разбиении таких
-    «соседей по времени» в train нет, и признак бесполезен.
-    """
-    df = ctx["df"]
-    A = F.STATIC_FEATURES + F.CALENDAR_FEATURES
-    sets = {"A (календарь + место)": A, "A + slot": A + ["slot"],
-            "полная модель": F.ALL_FEATURES, "полная модель + slot": F.ALL_FEATURES + ["slot"]}
-    rows = []
-    for set_name, feats in sets.items():
-        for name in ("random", "chrono"):
-            r = M.run_split(df, ctx["splits"][name], feats, models=("lgbm",), verbose=False)["metrics"].iloc[0]
-            rows.append({"features": set_name, "strategy": name, "RMSE": r["RMSE"], "MAE": r["MAE"], "R2": r["R2"]})
-    out = (pd.DataFrame(rows).pivot(index="features", columns="strategy", values=["R2", "RMSE"])
-           .reindex(list(sets)))
-    out.columns = [f"{m}_{s}" for m, s in out.columns]
-    out["R2_gap_random_minus_chrono"] = out["R2_random"] - out["R2_chrono"]
-    out = out.reset_index()
-    out.to_csv(RESULTS / "leakage_demo_slot.csv", index=False)
-    ctx["leakage_demo"] = out
-    return out
-
-
 # ---------- Шаг 7: карты и разбор ошибок ----------
 
 def _top_values(s: pd.Series, k: int = 3) -> str:
@@ -274,7 +246,7 @@ def stage_maps(ctx: dict) -> pd.DataFrame:
     cp["abs_err"] = (cp["pred_lgbm"] - cp["target"]).abs()
     cp["err"] = cp["pred_lgbm"] - cp["target"]
     err = (cp.groupby("cell").agg(mae=("abs_err", "mean"), bias=("err", "mean"),
-                                  test_mean=("target", "mean"), pred_mean=("pred_lgbm", "mean"))
+                                  test_mean=("target", "mean"))
            .reset_index())
     err["rel_mae"] = err["mae"] / err["test_mean"].clip(lower=1e-9)
     err = cells.merge(err, on="cell").merge(mean_t, on="cell")
@@ -330,13 +302,8 @@ def stage_maps(ctx: dict) -> pd.DataFrame:
                    "top_primary_type", "top_location", "arrest_share"]].reset_index(drop=True)
     top10.index = top10.index + 1
     top10.to_csv(RESULTS / "top10_error_cells.csv", index_label="rank")
-    # Moran's I для ошибок: остаётся ли пространственная структура в остатках
-    W = grid.adjacency_matrix(err["cell"].tolist(), 1)
-    ctx["moran_mae"] = eda.morans_i(err["mae"].to_numpy(), W)
-    ctx["moran_bias"] = eda.morans_i(err["bias"].to_numpy(), W)
     corr = err[["mae", "mean_per_slot", "test_mean", "dist_loop_km"]].corr(method="spearman")["mae"]
     ctx.update(cell_errors=err, top10=top10, mae_corr=corr)
-    viz.plot_ts_example(cp, top10.iloc[0]["cell"], RESULTS / "ts_example_top_cell.png")
     return top10
 
 
@@ -360,21 +327,6 @@ def _hatch_buffer(path, gs, bg, buf, d):
     plt.close(fig)
 
 
-def stage_summary(ctx: dict) -> dict:
-    summary = {
-        "clean_stats": ctx["clean_stats"], "grid_stats": ctx["grid_stats"],
-        "h3_res": H3_RES, "district": ctx["district"],
-        "spatial_test_cells": len(ctx["splits"]["spatial"]["test_cells"]),
-        "spatial_buffer_cells": len(ctx["splits"]["spatial"]["buffer_cells"]),
-        "n_rows_features": len(ctx["df"]), "n_features": len(F.ALL_FEATURES),
-        "moran_target": ctx["autocorr"]["moran"], "moran_mae": ctx.get("moran_mae"),
-        "moran_bias": ctx.get("moran_bias"),
-    }
-    (RESULTS / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False, default=str),
-                                          encoding="utf-8")
-    return summary
-
-
 def main(with_groupkfold: bool = True) -> dict:
     t0 = time.time()
     ctx = stage_data()
@@ -394,10 +346,8 @@ def main(with_groupkfold: bool = True) -> dict:
         print("[4] GroupKFold по округам:\n", stage_groupkfold(ctx).round(4).to_string())
     stage_importance(ctx)
     print("[6] вклад групп признаков (gain):\n", ctx["group_gain"].round(3).to_string())
-    print("[4] эксперимент с утечкой (признак slot):\n", stage_leakage_demo(ctx).round(4).to_string(index=False))
     stage_ablation(ctx, with_groupkfold=with_groupkfold)
     top10 = stage_maps(ctx)
     print("[7] топ-10 ячеек по MAE:\n", top10[["cell", "district", "dist_loop_km", "mae", "test_mean"]].to_string())
-    stage_summary(ctx)
     print(f"Готово за {time.time() - t0:.0f} с")
     return ctx

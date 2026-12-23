@@ -78,11 +78,9 @@ def folium_choropleth(gdf: gpd.GeoDataFrame, value_col: str, path: Path, caption
 # ---------------- png (geopandas + matplotlib) ----------------
 
 def png_choropleth(gdf: gpd.GeoDataFrame, value_col: str, path: Path, title: str, label: str,
-                   diverging: bool = False, background: gpd.GeoDataFrame | None = None,
+                   diverging: bool = False,
                    annotate: gpd.GeoDataFrame | None = None, pois: dict | None = None):
     fig, ax = plt.subplots(figsize=(7.5, 9))
-    if background is not None and len(background):
-        background.plot(ax=ax, color="#d9d9d9", edgecolor="#a0a0a0", linewidth=0.4)
     kw = dict(column=value_col, ax=ax, edgecolor="#4d4d4d", linewidth=0.4, legend=True,
               legend_kwds={"label": label, "shrink": 0.6})
     if diverging:
@@ -197,16 +195,4 @@ def plot_metrics_bars(metrics_long: pd.DataFrame, path: Path):
             ax.axhline(0, color="black", lw=0.8)
     axes[0].legend(fontsize=8)
     fig.suptitle("Метрики по стратегиям валидации и моделям")
-    return save(fig, path)
-
-
-def plot_ts_example(pred: pd.DataFrame, cell: str, path: Path, days: int = 7):
-    d = pred[pred["cell"] == cell].sort_values("time")
-    d = d[d["time"] < d["time"].min() + pd.Timedelta(days=days)]
-    fig, ax = plt.subplots(figsize=(12, 3.8))
-    ax.step(d["time"], d["target"], where="post", color="black", lw=1.2, label="факт")
-    ax.plot(d["time"], d["pred_lgbm"], color="#e6550d", lw=1.5, label="LightGBM")
-    ax.plot(d["time"], d["pred_ridge"], color="#3182bd", lw=1, ls="--", label="Ridge")
-    ax.set(title=f"Ячейка {cell}: первая неделя хронологического теста", ylabel="преступлений за 3 ч")
-    ax.legend(fontsize=8)
     return save(fig, path)

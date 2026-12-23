@@ -29,10 +29,10 @@ python3.11 -m venv .venv
 `run_all.py` выполняет весь пайплайн: загрузка данных → сетка H3 → признаки → три стратегии валидации × три модели →
 GroupKFold по округам → важность признаков и абляция → карты. Ключ `--fast` пропускает GroupKFold.
 
-Ориентировочное время: загрузка данных ~1–2 мин (один раз, далее берётся из `data/raw/`), расчёты ~4 мин
-(`--fast` — ~2 мин). Объём данных: ~260 тыс. событий, ~410 тыс. строк в матрице признаков.
+Ориентировочное время: загрузка данных ~1–2 мин (один раз, далее берётся из `data/raw/`), расчёты ~2,5 мин
+(`--fast` — быстрее, без GroupKFold). Объём данных: ~260 тыс. событий, ~410 тыс. строк в матрице признаков.
 
-**Ноутбук** (вызывает те же функции из `src/`, выполняется ~5 мин):
+**Ноутбук** (вызывает те же функции из `src/`, выполняется ~3 мин):
 ```powershell
 .\.venv\Scripts\python.exe -m ipykernel install --sys-prefix --name python3
 $env:JUPYTER_PREFER_ENV_PATH = "1"
@@ -66,8 +66,8 @@ report/REPORT.md       — отчёт для защиты
 ```
 
 Основные файлы `results/`: `metrics.csv`, `metrics.md`, `metrics_groupkfold.csv`, `ablation.csv`,
-`h3_resolution.csv`, `autocorrelation.json`, `diagnostics_*.csv`, `leakage_demo_slot.csv`,
-`feature_importance.png`, `ridge_coefficients.png`, `top10_error_cells.csv`, `summary.json`,
+`h3_resolution.csv`, `autocorrelation.json`, `diagnostics_*.csv`,
+`feature_importance.png`, `ridge_coefficients.png`, `top10_error_cells.csv`,
 `maps/target_heatmap.*`, `maps/error_map_chrono.*`, `maps/error_map_chrono_bias.*`, `maps/error_map_spatial.*`.
 
 ## Принятые решения
@@ -94,7 +94,7 @@ report/REPORT.md       — отчёт для защиты
 | Ridge: `RidgeCV`, alpha ∈ logspace(−3, 4, 15), GCV на train; прогноз обрезан нулём | счётчик не может быть отрицательным |
 | LightGBM: `deterministic=True`, `force_row_wise=True`, `random_state=42` | воспроизводимость |
 | Добавлен `src/eda.py` и `src/pipeline.py` сверх заданной структуры | автокорреляция вынесена отдельно; этапы общие для `run_all.py` и ноутбука |
-| Доп. диагностики: сравнение random- и chrono-модели на одних строках, доля межъячеечной дисперсии, эксперимент с признаком `slot`, абляция на GroupKFold и набор D без координат | чтобы честно объяснить расхождения стратегий (утечки через random-разбиение на этих данных не оказалось) |
+| Доп. диагностики: сравнение random- и chrono-модели на одних строках, доля межъячеечной дисперсии, абляция на GroupKFold и набор D без координат | чтобы честно объяснить расхождения стратегий (утечки через random-разбиение на этих данных не оказалось) |
 | GroupKFold по округам (5 фолдов, буфер k=1) выполнен | дополнительный пункт задания |
 
 ## Соответствие чек-листу методички
@@ -110,7 +110,7 @@ report/REPORT.md       — отчёт для защиты
 | **Этап 3.** Случайное разбиение, базовая модель, RMSE/MAE/R² | `src/validation.py` (`random_split`), `src/models.py`; `results/metrics.csv` |
 | Хронологическое разбиение | `src/validation.py` (`chrono_split`); `results/metrics.csv` |
 | Исключение географического кластера (округа) | `src/validation.py` (`spatial_split`, буфер k=1; `group_kfold_splits`); `results/metrics.csv`, `results/metrics_groupkfold.csv` |
-| Сравнение трёх способов и объяснение (автокорреляция) | отчёт §7; `results/autocorrelation.json`, `results/diagnostics_*.csv`, `results/leakage_demo_slot.csv` |
+| Сравнение трёх способов и объяснение (автокорреляция) | отчёт §7; `results/autocorrelation.json`, `results/diagnostics_*.csv` |
 | **Этап 4.** ≥ 2 разнотипные модели на едином пайплайне | `src/models.py` (`run_split`: бейзлайн, Ridge, LightGBM); отчёт §6 |
 | Важность признаков, вклад пространственно-временных лагов | `results/feature_importance.png`, `results/ridge_coefficients.png`, `results/ablation.csv`; отчёт §8 |
 | Карта ошибок по гексагонам, зоны максимальной ошибки и их объяснение | `results/maps/error_map_*.html/.png`, `results/top10_error_cells.csv`; отчёт §9 |
