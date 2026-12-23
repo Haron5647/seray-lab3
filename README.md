@@ -48,7 +48,7 @@ $env:JUPYTER_PREFER_ENV_PATH = "1"
 README.md              — этот файл
 requirements.txt       — зафиксированные версии пакетов (pip freeze)
 docs/                  — методичка (metodichka_lab3.pdf) и лекция 6 (lecture6.pdf)
-data/raw/              — скачанные данные (не в git)
+data/raw/              — исходные данные (в git, чтобы результаты точно воспроизводились)
 data/processed/        — сетка и признаки в parquet (не в git)
 src/
   download.py          — загрузка с портала (Socrata API), очистка, точки интереса
